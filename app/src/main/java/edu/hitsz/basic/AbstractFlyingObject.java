@@ -70,6 +70,7 @@ public abstract class AbstractFlyingObject {
      * @param flyingObject 撞击对方
      * @return true: 我方被击中; false 我方未被击中
      */
+    // 以两个对象中心及图片尺寸判断矩形范围是否相交；飞机纵向判定区域有所缩小。
     public boolean crash(AbstractFlyingObject flyingObject) {
         // 缩放因子，用于控制 y轴方向区域范围
         int factor = this instanceof AbstractAircraft ? 2 : 1; //我方

@@ -133,6 +133,7 @@ public abstract class Game  {
 
     }
 
+    /** 推进一次游戏逻辑：生成、射击、移动、碰撞、清理，最后判断难度和结束。 */
     public void tick() {
         if (gameOverFlag) return;
         battleTimeMillis += timeInterval;
@@ -143,6 +144,7 @@ public abstract class Game  {
     }
 
     public static int clamp(int value, int min, int max) { return Math.max(min, Math.min(max, value)); }
+    // clamp 限制飞机中心坐标，预留半个机身尺寸，避免飞机飞出战场。
     public void moveHero(int x, int y) {
         heroAircraft.setLocation(clamp(x, heroAircraft.getWidth()/2, Main.WINDOW_WIDTH-heroAircraft.getWidth()/2),
             clamp(y, heroAircraft.getHeight()/2, Main.WINDOW_HEIGHT-heroAircraft.getHeight()/2));
@@ -167,6 +169,7 @@ public abstract class Game  {
 
     protected abstract int nextBossTriggerScoreStep();
 
+    // 按更新次数生成普通敌机；达到当前难度的分数门槛且没有存活 Boss 时生成 Boss。
     private void spawnEnemyAction() {
         enemySpawnCounter++;
         if (enemySpawnCounter >= enemySpawnCycle) {
@@ -210,6 +213,7 @@ public abstract class Game  {
         return enemyFactory.createEnemy();
     }
 
+    // 工厂封装不同敌机的创建；速度和血量再乘当前难度系数。
     private EnemyFactory createRandomEnemyFactory() {
         int enemyType = random.nextInt(4);
         if (enemyType == 0) {
@@ -273,6 +277,7 @@ public abstract class Game  {
         return random.nextInt(Math.max(1, upperBound + 1));
     }
 
+    // 射击计数达到各自周期后，调用飞机持有的射击策略生成子弹。
     private void shootAction() {
         heroShootCounter++;
         if (heroShootCounter >= heroShootCycle) {
@@ -313,6 +318,7 @@ public abstract class Game  {
         }
     }
 
+    // 分别处理敌弹击中英雄、英雄弹击中敌机、飞机相撞和拾取道具。
     private void crashCheckAction() {
         for (BaseBullet enemyBullet : enemyBullets) {
             if (enemyBullet.notValid()) {
@@ -334,6 +340,7 @@ public abstract class Game  {
                     continue;
                 }
                 if (enemyAircraft.crash(bullet)) {
+                    // 先扣敌机血量并标记子弹失效；敌机死亡后再计分和尝试掉落。
                     enemyAircraft.decreaseHp(bullet.getPower());
                     bullet.vanish();
                     sound.playBulletHit();
@@ -427,6 +434,7 @@ public abstract class Game  {
         }
     }
 
+    // 炸弹通过观察者通知敌机，同时清除敌方子弹；此处统计被炸毁敌机的得分。
     private void triggerBombEffect(BombSupply bombSupply) {
         // Bomb effect on enemy bullets: disappear immediately.
         for (BaseBullet enemyBullet : enemyBullets) {
@@ -470,6 +478,7 @@ public abstract class Game  {
         freezeSupply.clearObservers();
     }
 
+    // 根据敌机类型与概率决定掉落；Boss 一次生成多个道具。
     private void maybeGenerateSupply(AbstractEnemy enemyAircraft) {
         if (!enemyAircraft.canDropSupply()) {
             return;
@@ -518,6 +527,7 @@ public abstract class Game  {
         supplies.add(supply);
     }
 
+    // 碰撞和出界先标记对象失效，在遍历结束后统一从集合移除。
     private void postProcessAction() {
         enemyBullets.removeIf(AbstractFlyingObject::notValid);
         heroBullets.removeIf(AbstractFlyingObject::notValid);
@@ -568,6 +578,7 @@ public abstract class Game  {
         apsCooldownUntilMillis = now + APS_COOLDOWN_MS;
     }
 
+    // 仅在首次检测到生命耗尽时切换结束状态并播放结束音效。
     private void checkResultAction() {
         if (heroAircraft.getHp() <= 0 && !gameOverFlag) {
             gameOverFlag = true;

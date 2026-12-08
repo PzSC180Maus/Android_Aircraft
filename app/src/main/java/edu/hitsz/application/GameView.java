@@ -15,10 +15,14 @@ import edu.hitsz.basic.AbstractFlyingObject;
 import edu.hitsz.music.AudioManager;
 import edu.hitsz.rank.GameDifficulty;
 
+/**
+ * Android 游戏画面：SurfaceView 提供独立画布，Runnable 在子线程中驱动更新与绘制。
+ */
 public class GameView extends SurfaceView implements SurfaceHolder.Callback, Runnable {
 
     private final SurfaceHolder holder;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    // 游戏线程和主线程的触屏回调都会访问 game，用同一把锁保护状态。
     private final Object gameLock = new Object();
 
     private final GameDifficulty difficulty;
@@ -41,6 +45,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
         this.soundEnabled = soundEnabled;
         this.onGameOver = onGameOver;
 
+        // 加载 Android 图片资源并按难度选背景；音频管理器仅保存应用 Context。
         ImageManager.init(context.getApplicationContext());
         ImageManager.applyDifficultyBackground(this.difficulty);
         audio = new AudioManager(context, soundEnabled);
@@ -51,6 +56,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
         setFocusable(true);
     }
 
+    // 难度子类提供不同参数和递进规则，游戏循环仍由 Game 统一执行。
     private Game createGame() {
         switch (difficulty) {
             case NORMAL:
@@ -65,6 +71,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
 
     @Override
     public void surfaceCreated(SurfaceHolder h) {
+        // Surface 可绘制后启动线程；Surface 重建时恢复而不是重新创建音乐。
         if (firstSurface) {
             audio.playBgm();
             firstSurface = false;
@@ -82,6 +89,8 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
             if (w <= 0 || hgt <= 0) {
                 return;
             }
+            // 逻辑宽度固定为 512；宽高使用同一比例，保持飞机图片不变形。
+            // 用真实画面高度反推逻辑高度，使可触摸的战场覆盖整个屏幕。
             int oldHeight = Main.WINDOW_HEIGHT;
             scale = w / (float) Main.WINDOW_WIDTH;
             Main.WINDOW_HEIGHT = Math.max(1, Math.round(hgt / scale));
@@ -92,6 +101,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
 
     @Override
     public void surfaceDestroyed(SurfaceHolder h) {
+        // 停止循环并等待线程退出，避免继续向已经销毁的 Surface 画图。
         audio.pauseAll();
         running = false;
         if (thread != null) {
@@ -117,6 +127,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
             Canvas c = null;
             boolean notifyGameOver = false;
             try {
+                // 一轮依次获取画布、推进游戏状态、绘制，再释放画布并提交。
                 c = holder.lockCanvas();
                 if (c != null) {
                     synchronized (gameLock) {
@@ -133,9 +144,11 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
                     holder.unlockCanvasAndPost(c);
                 }
             }
+            // 回调在绘图线程触发；GameActivity 再通过 Handler 切到主线程显示弹窗。
             if (notifyGameOver && onGameOver != null) {
                 onGameOver.run();
             }
+            // 每轮目标间隔约 40 ms，即约 25 次/秒；单轮超过 40 ms 时不会额外等待。
             long delay = 40 - (android.os.SystemClock.uptimeMillis() - start);
             if (delay > 0) {
                 try {
@@ -150,7 +163,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
 
     private void drawGame(Canvas c) {
         c.drawColor(Color.BLACK);
-        // Tile the background at its native aspect ratio, covering taller screens as needed.
+        // 按原始宽高比纵向平铺背景，并滚动偏移量以覆盖较高的屏幕。
         int tileHeight = Math.max(1, Math.round(c.getWidth()
                 * (ImageManager.BACKGROUND_IMAGE.getHeight() / (float) ImageManager.BACKGROUND_IMAGE.getWidth())));
         int scroll = Math.round(backgroundY * scale) % tileHeight;
@@ -158,6 +171,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
             c.drawBitmap(ImageManager.BACKGROUND_IMAGE, null,
                     new Rect(0, top, c.getWidth(), top + tileHeight), paint);
         }
+        // 画布坐标从屏幕像素切换到游戏逻辑坐标；下方对象使用同一比例缩放。
         c.save();
         c.scale(scale, scale);
         backgroundY = (backgroundY + 1) % Math.max(1, Math.round(tileHeight / scale));
@@ -198,6 +212,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
+        // 按下或拖动时，将屏幕坐标除以缩放比例，反算为游戏逻辑坐标。
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN
                 || event.getActionMasked() == MotionEvent.ACTION_MOVE) {
             synchronized (gameLock) {
@@ -210,6 +225,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
         return true;
     }
 
+    // 重建本局状态；HeroAircraft 的单例状态在 Game 构造时会重置。
     public void restart() {
         synchronized (gameLock) {
             game = createGame();

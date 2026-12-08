@@ -19,6 +19,7 @@ public class GameActivity extends AppCompatActivity {
     public static final String EXTRA_DIFFICULTY = "extra_difficulty";
     public static final String EXTRA_SOUND = "extra_sound";
 
+    // 界面操作必须在主线程执行；游戏线程结束时通过此 Handler 投递弹窗任务。
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private GameView gameView;
     private GameDifficulty difficulty;
@@ -36,6 +37,7 @@ public class GameActivity extends AppCompatActivity {
         difficulty = parseDifficulty(intent.getStringExtra(EXTRA_DIFFICULTY));
         boolean sound = intent.getBooleanExtra(EXTRA_SOUND, true);
 
+        // GameView 的结束回调来自绘图线程，post 后才在主线程显示对话框。
         gameView = new GameView(this, difficulty, sound, () -> mainHandler.post(this::showGameOverDialog));
         setContentView(gameView);
     }
@@ -51,6 +53,7 @@ public class GameActivity extends AppCompatActivity {
         }
     }
 
+    // 防止页面已销毁或对话框已显示时重复弹出；三个按钮都先保存当前成绩。
     private void showGameOverDialog() {
         if (isFinishing() || isDestroyed() || dialogShowing || gameView == null || !gameView.isGameOver()) {
             return;
@@ -84,6 +87,7 @@ public class GameActivity extends AppCompatActivity {
                 .show();
     }
 
+    // 将昵称、分数、难度和当前时间写入 SQLite；操作结束后关闭数据库帮助类。
     private void saveScore(String name, int score) {
         SqliteScoreRecordDao dao = new SqliteScoreRecordDao(this);
         try { dao.insert(name, score, difficulty, System.currentTimeMillis()); }

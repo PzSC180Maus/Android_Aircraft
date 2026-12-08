@@ -43,6 +43,7 @@ public class ImageManager {
     public static Bitmap BACKGROUND_IMAGE_NORMAL;
     public static Bitmap BACKGROUND_IMAGE_HARD;
 
+    // Android 通过资源 ID 加载 Bitmap；此处在创建游戏视图时调用，不在每帧反复解码。
     public static void init(Context context) {
         {
             BACKGROUND_IMAGE = BitmapFactory.decodeResource(context.getResources(), R.drawable.bg);
@@ -66,6 +67,7 @@ public class ImageManager {
             BOMB_SUPPLY_IMAGE = BitmapFactory.decodeResource(context.getResources(), R.drawable.prop_bomb);
             FREEZE_SUPPLY_IMAGE = BitmapFactory.decodeResource(context.getResources(), R.drawable.prop_freeze);
 
+            // 按对象的实际类名关联图片，供飞行对象和绘制代码查询。
             CLASSNAME_IMAGE_MAP.put(HeroAircraft.class.getName(), HERO_IMAGE);
 
             CLASSNAME_IMAGE_MAP.put(MobEnemy.class.getName(), MOB_ENEMY_IMAGE);

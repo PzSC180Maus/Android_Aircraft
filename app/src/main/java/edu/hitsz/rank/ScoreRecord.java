@@ -1,5 +1,6 @@
 package edu.hitsz.rank;
 
+/** 一条排行榜记录；id 对应数据库主键，createdAt 是保存时的毫秒时间戳。 */
 public final class ScoreRecord {
     public final long id;
     public final String name;

@@ -45,6 +45,7 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.btn_leaderboard).setOnClickListener(v -> startActivity(new Intent(this, LeaderboardActivity.class)));
     }
 
+    // Intent 在页面之间传递难度和声音开关；GameActivity 根据参数创建对应游戏。
     private void startGame(GameDifficulty difficulty) {
         Intent intent = new Intent(this, GameActivity.class);
         intent.putExtra(GameActivity.EXTRA_DIFFICULTY, difficulty.name());
