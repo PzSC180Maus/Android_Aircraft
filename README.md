@@ -1,50 +1,56 @@
-# AircraftWar2026 Android 单机版
+# AircraftWar2026 Android 版
 
-AircraftWar2026 是由 Java Swing 版飞机大战迁移而来的 Android 单机游戏。本项目保留了原游戏的飞机、子弹、道具及部分设计模式，并使用 Android 的绘图、触屏、音频和本地数据库实现平台适配。
+由 Windows Java Swing 版《飞机大战》迁移而来的 Android 游戏，已完成实验二至实验五：
 
-## 功能
+- 三档难度、Boss、道具、主动防御、爆炸弹链；
+- SurfaceView + 子线程游戏循环、触屏拖动；
+- MediaPlayer + SoundPool 音频，音乐开关；
+- SQLite 本地排行榜；
+- **实验五：Socket 双人联机对战 + HTTP 云排行榜**。
 
-- 选择简单、普通或困难模式；普通和困难模式会随游戏时间提高难度，并在达到相应分数后出现 Boss。
-- 拖动屏幕控制英雄机，自动发射子弹；击败敌机获得分数，拾取道具获得不同效果。
-- 支持背景音乐、Boss 音乐和游戏音效，可在主菜单关闭，设置会保存在本机。
-- 游戏结束后输入昵称并保存成绩，可选择查看排行榜、再来一局或返回菜单。
-- 本地排行榜使用 SQLite 保存昵称、分数、难度和时间，按分数排序，支持删除记录。
+## 环境
 
-## 环境与运行
+- Android Studio，Android SDK 36.1，Build-Tools 36.1.0
+- JDK 21（Gradle Wrapper 9.3.1 / AGP 9.1.0）
+- Android 11（API 30）及以上
 
-- Android Studio，安装 Android SDK 36.1 和 Build-Tools 36.1.0。
-- JDK 21；项目使用 Gradle Wrapper 9.3.1 和 Android Gradle Plugin 9.1.0。
-- Android 11（API 30）或以上的真机或模拟器。
+## 运行
 
-在 Android Studio 中打开仓库根目录，等待 Gradle 同步完成，选择设备后点击 **Run**。首次同步可能需要联网下载 Gradle 和依赖。`local.properties` 由本机 Android Studio 生成，用于指定本机 SDK 路径。
-
-也可以在 Windows PowerShell 中构建：
+Android 端：
 
 ```powershell
-.\gradlew.bat assembleDebug testDebugUnitTest
+.\gradlew.bat :app:assembleDebug
 ```
 
-生成的调试安装包位于 `app/build/outputs/apk/debug/app-debug.apk`。
+或 Android Studio 打开根目录，选择设备后 Run。
 
-## 操作说明
+联机 / 云排行榜需要先启动独立服务端：
 
-1. 在主菜单选择难度，并按需打开或关闭音乐与音效。
-2. 在游戏画面中拖动屏幕移动飞机，躲避敌机及敌方子弹。
-3. 游戏结束后输入昵称；留空时使用默认昵称“玩家”。选择保存后查看排行榜、再来一局或返回菜单。
-4. 从主菜单进入排行榜，可查看和删除本机保存的成绩。
+```text
+server\run-server.bat
+```
 
-## 主要结构
+服务端端口：`8888`（对战）、`8080`（云排行榜）。
 
-- `app/src/main/java/com/example/aircraft_android/`：主菜单、游戏页面和排行榜页面。
-- `app/src/main/java/edu/hitsz/application/`：游戏循环、绘制与难度规则。
-- `app/src/main/java/edu/hitsz/aircraft/`、`bullet/`、`prop/`：飞机、子弹和道具。
-- `app/src/main/java/edu/hitsz/factory/`、`strategy/`、`observer/`：工厂、射击策略及道具效果相关接口与实现。
-- `app/src/main/java/edu/hitsz/music/`：背景音乐和音效管理。
-- `app/src/main/java/edu/hitsz/rank/`：成绩模型、DAO 与 SQLite 实现。
-- `app/src/main/res/`：游戏图片、音频和界面资源。
+客户端地址：
 
-## 数据与版本范围
+- 模拟器：`10.0.2.2`
+- 真机：PC 的局域网 IPv4（`ipconfig` 查看），防火墙放行 8888/8080
 
-排行榜数据保存在应用私有 SQLite 数据库中，仅供本机使用；卸载应用或清除应用数据会删除这些成绩。`main` 为单机版本，云端排行榜和双人联网对战尚未实现。`multiplayer` 分支为后续联机开发预留。
+## 操作
 
-本项目仍在课程开发中。游戏循环目前按约 25 次/秒更新；排行榜的完整设备操作流程仍需要进一步验证。
+1. 主菜单选择难度开始单机游戏；游戏结束可保存成绩、查看本地排行榜。
+2. 主菜单 → **联机对战**：两台设备填同一服务端地址，点“连接并等待对手”；
+   配对后实时看到双方分数，双方阵亡后弹出最终结算。
+3. 主菜单 → **云排行榜**：上传本机最高分，刷新查看全服榜单。
+
+详细设计见 [实验五实现说明.md](实验五实现说明.md) 和 [server/README.md](server/README.md)。
+
+## 目录
+
+- `app/src/main/java/com/example/aircraft_android/`：Activity 页面
+- `app/src/main/java/edu/hitsz/application/`：游戏循环、绘制、难度
+- `app/src/main/java/edu/hitsz/net/`：Socket 客户端
+- `app/src/main/java/edu/hitsz/rank/`：SQLite 排行榜
+- `app/src/main/java/edu/hitsz/music/`：音频
+- `server/`：独立 Java 服务端

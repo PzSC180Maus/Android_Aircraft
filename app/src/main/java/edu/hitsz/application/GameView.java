@@ -13,6 +13,7 @@ import java.util.List;
 
 import edu.hitsz.basic.AbstractFlyingObject;
 import edu.hitsz.music.AudioManager;
+import edu.hitsz.net.BattleClient;
 import edu.hitsz.rank.GameDifficulty;
 
 /**
@@ -29,6 +30,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
     private final boolean soundEnabled;
     private final Runnable onGameOver;
     private final AudioManager audio;
+    private final BattleClient battleClient;
 
     private volatile boolean running;
     private Thread thread;
@@ -38,12 +40,21 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
     private boolean firstSurface = true;
     private boolean gameOverNotified;
     private boolean released;
+    private int lastSentScore = -1;
+    private long lastScoreSentAt;
+    private boolean deadSent;
 
     public GameView(Context context, GameDifficulty difficulty, boolean soundEnabled, Runnable onGameOver) {
+        this(context, difficulty, soundEnabled, onGameOver, null);
+    }
+
+    public GameView(Context context, GameDifficulty difficulty, boolean soundEnabled,
+                    Runnable onGameOver, BattleClient battleClient) {
         super(context);
         this.difficulty = difficulty == null ? GameDifficulty.EASY : difficulty;
         this.soundEnabled = soundEnabled;
         this.onGameOver = onGameOver;
+        this.battleClient = battleClient;
 
         // 加载 Android 图片资源并按难度选背景；音频管理器仅保存应用 Context。
         ImageManager.init(context.getApplicationContext());
@@ -133,7 +144,19 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
                     synchronized (gameLock) {
                         game.tick();
                         drawGame(c);
-                        if (game.isGameOver() && !gameOverNotified) {
+                        if (battleClient != null) {
+                            int score = game.getScore();
+                            long now = android.os.SystemClock.uptimeMillis();
+                            if (score != lastSentScore && now - lastScoreSentAt >= 150) {
+                                lastSentScore = score;
+                                lastScoreSentAt = now;
+                                battleClient.sendScore(score);
+                            }
+                            if (game.isGameOver() && !deadSent) {
+                                deadSent = true;
+                                battleClient.sendDead(score);
+                            }
+                        } else if (game.isGameOver() && !gameOverNotified) {
                             gameOverNotified = true;
                             notifyGameOver = true;
                         }
@@ -190,9 +213,25 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
         paint.setTextSize(15);
         c.drawText("MODE: " + game.getDifficulty().name(), 10, 70, paint);
 
+        if (battleClient != null) {
+            paint.setColor(Color.WHITE);
+            paint.setTextSize(14);
+            c.drawText("OPP: " + battleClient.getOpponentScore(), 10, 90, paint);
+            String battleStatus = game.isGameOver() ? "你已阵亡，等待结算..." : battleClient.getStatus();
+            c.drawText(battleStatus, 10, 108, paint);
+            paint.setColor(Color.RED);
+        }
+
         if (game.isGameOver()) {
-            paint.setTextSize(42);
-            c.drawText("GAME OVER", 125, Main.WINDOW_HEIGHT / 2f, paint);
+            if (battleClient != null) {
+                paint.setTextSize(32);
+                c.drawText("YOU DIED", 165, Main.WINDOW_HEIGHT / 2f, paint);
+                paint.setTextSize(16);
+                c.drawText("WAITING FOR RESULT", 155, Main.WINDOW_HEIGHT / 2f + 30, paint);
+            } else {
+                paint.setTextSize(42);
+                c.drawText("GAME OVER", 125, Main.WINDOW_HEIGHT / 2f, paint);
+            }
         }
         paint.setColor(Color.WHITE);
         paint.setFakeBoldText(false);
@@ -227,10 +266,15 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
 
     // 重建本局状态；HeroAircraft 的单例状态在 Game 构造时会重置。
     public void restart() {
+        if (battleClient != null) {
+            return;
+        }
         synchronized (gameLock) {
             game = createGame();
             backgroundY = 0;
             gameOverNotified = false;
+            lastSentScore = -1;
+            deadSent = false;
         }
         audio.playBgm();
     }

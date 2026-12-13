@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_menu"
+    android:orientation="vertical"
+    android:padding="22dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="云排行榜"
+        android:textColor="#FFFFFF"
+        android:textSize="30sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:gravity="center"
+        android:text="把本机最高分上传到服务端，查看全服排名"
+        android:textColor="#9FC3CC"
+        android:textSize="12sp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:orientation="horizontal">
+
+        <EditText
+            android:id="@+id/cloud_host"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:backgroundTint="#8EA9DB"
+            android:hint="服务器地址"
+            android:inputType="textUri"
+            android:singleLine="true"
+            android:text="10.0.2.2"
+            android:textColor="#FFFFFF"
+            android:textColorHint="#7F9AA5"
+            android:textSize="13sp" />
+
+        <EditText
+            android:id="@+id/cloud_port"
+            android:layout_width="76dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:backgroundTint="#8EA9DB"
+            android:hint="端口"
+            android:inputType="number"
+            android:singleLine="true"
+            android:text="8080"
+            android:textColor="#FFFFFF"
+            android:textColorHint="#7F9AA5"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <EditText
+        android:id="@+id/cloud_name"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="8dp"
+        android:backgroundTint="#8EA9DB"
+        android:hint="上传昵称"
+        android:inputType="text"
+        android:maxLength="20"
+        android:singleLine="true"
+        android:text="玩家"
+        android:textColor="#FFFFFF"
+        android:textColorHint="#7F9AA5"
+        android:textSize="14sp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_upload"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:text="上传本机最高分"
+            android:textColor="@android:color/white"
+            android:textSize="13sp"
+            app:backgroundTint="#2E7D8F"
+            app:cornerRadius="24dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_refresh"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:text="刷新云端榜单"
+            android:textColor="@android:color/white"
+            android:textSize="13sp"
+            app:backgroundTint="#3F6FA8"
+            app:cornerRadius="24dp" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/cloud_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="等待操作"
+        android:textColor="#D7E8EC"
+        android:textSize="12sp" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="6dp"
+        android:layout_weight="1"
+        android:background="#22000000"
+        android:padding="8dp">
+
+        <TextView
+            android:id="@+id/cloud_list"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text=""
+            android:textColor="#FFFFFF"
+            android:textSize="14sp" />
+    </ScrollView>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_cloud_back"
+        android:layout_width="match_parent"
+        android:layout_height="46dp"
+        android:layout_marginTop="8dp"
+        android:text="返回主菜单"
+        android:textColor="@android:color/white"
+        android:textSize="14sp"
+        app:backgroundTint="#536A75"
+        app:cornerRadius="23dp" />
+
+</LinearLayout>
