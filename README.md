@@ -32,6 +32,9 @@ server\run-server.bat
 
 服务端端口：`8888`（对战）、`8080`（云排行榜）。
 
+若 8080 被其他软件占用（如 NI Application Web Server），换端口启动：
+`server\run-server.bat 8888 8081`，并在 App 云排行榜页填 `8081`。详见 [server/README.md](server/README.md)。
+
 客户端地址：
 
 - 模拟器：`10.0.2.2`
